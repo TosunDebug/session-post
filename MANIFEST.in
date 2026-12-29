@@ -1,0 +1,2 @@
+include README.tr.md CORE.md CONTRIBUTING.md SECURITY.md
+recursive-include docs *.md

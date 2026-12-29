@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tosundebug-session-post"
-version = "0.1.0a1"
+version = "0.1.0a2"
 description = "A local mailbox for explicitly paired agent sessions"
 readme = "README.md"
 requires-python = ">=3.12"

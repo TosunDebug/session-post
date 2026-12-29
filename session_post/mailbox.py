@@ -256,6 +256,9 @@ class Mailbox:
     def status(self, token, message_id):
         return self._access(token, message_id, "status")
 
+    def peek(self, token, message_id):
+        return self._access(token, message_id, "peek")
+
     def receive(self, token, message_id):
         return self._access(token, message_id, "receive")
 
@@ -263,7 +266,7 @@ class Mailbox:
         return self._access(token, message_id, "ack")
 
     def _access(self, token, message_id, action):
-        with self._session(token, write=action != "status") as (db, actor):
+        with self._session(token, write=action in ("receive", "ack")) as (db, actor):
             row = _message(db, message_id)
             sender, recipient = row["sender_id"], row["recipient_id"]
             if actor["session_id"] != recipient and not (
@@ -279,6 +282,8 @@ class Mailbox:
                 db.execute("UPDATE messages SET acked_at=? WHERE message_id=?", (now, message_id))
             elif row["expires_at"] <= now:
                 raise MailboxError("expired")
+            elif action == "peek":
+                return _public(row, now)
             elif row["delivered_at"] is None:
                 db.execute("UPDATE messages SET delivered_at=? WHERE message_id=?", (now, message_id))
             return _public(_message(db, message_id), now)

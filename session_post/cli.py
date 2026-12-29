@@ -44,7 +44,7 @@ def _parser():
         command.add_argument("--key", required=True, help="Stable retry key for this message")
         command.add_argument("--ttl", type=int, default=86400, help="Message lifetime in seconds")
 
-    for action in ("receive", "ack", "status"):
+    for action in ("peek", "receive", "ack", "status"):
         command = commands.add_parser(action)
         command.add_argument("message_id")
 
