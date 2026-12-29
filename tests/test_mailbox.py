@@ -90,6 +90,26 @@ class MailboxTests(unittest.TestCase):
         self.assertEqual(self.box.inbox(self.ta), [reply])
         self.denied("conflict", self.box.send, self.tb, self.aid, "yes", "k")
 
+    def test_peek_reads_visible_message_without_delivery_or_acknowledgment(self):
+        self.pair()
+        message = self.box.send(self.ta, self.bid, "Example context", "context")
+        message_id = message["message_id"]
+        before = self.path.read_bytes()
+        self.assertEqual(message, self.box.peek(self.tb, message_id))
+        self.assertEqual("queued", self.box.status(self.ta, message_id)["state"])
+        self.assertEqual(before, self.path.read_bytes())
+        self.denied("not_delivered", self.box.ack, self.tb, message_id)
+        self.denied("not_delivered", self.box.send, self.tb, self.aid, "answer", "reply",
+                    reply_to=message_id)
+        self.denied("not_found", self.box.peek, self.ta, message_id)
+        other = self.box.register("demo", "third")
+        self.denied("not_found", self.box.peek, other["token"], message_id)
+        self.box.revoke(self.ta, self.bid)
+        self.denied("not_paired", self.box.peek, self.tb, message_id)
+        self.pair()
+        with patch("time.time", return_value=message["expires_at"]):
+            self.denied("expired", self.box.peek, self.tb, message_id)
+
     def test_duplicate_key_cannot_change_content_or_duration(self):
         self.pair()
         message = self.box.send(self.ta, self.bid, "one", "key")

@@ -6,7 +6,7 @@ Session Post is a local mailbox for explicitly paired agent sessions. An operato
 
 ## Install
 
-Requires Python 3.12 or later. The package has no third-party runtime dependencies.
+The 0.1.0a2 source candidate requires Python 3.12 or later. The package has no third-party runtime dependencies.
 
 ```sh
 python -m pip install .
@@ -41,6 +41,7 @@ In a second terminal running under the same operator account, wait on the worker
 ```sh
 session-post --db mailbox.sqlite3 --credential worker.json wait --timeout 15
 session-post --db mailbox.sqlite3 --credential worker.json inbox
+session-post --db mailbox.sqlite3 --credential worker.json peek MESSAGE_ID
 session-post --db mailbox.sqlite3 --credential worker.json receive MESSAGE_ID
 session-post --db mailbox.sqlite3 --credential worker.json ack MESSAGE_ID
 printf '%s' 'Synthetic record reviewed.' | session-post --db mailbox.sqlite3 --credential worker.json reply MESSAGE_ID --key review-1-reply
@@ -51,17 +52,19 @@ session-post --db mailbox.sqlite3 --credential planner.json receive REPLY_ID
 
 Copy `MESSAGE_ID` from the worker inbox. Find `REPLY_ID` in the planner inbox. For retrying the same send, keep the same key and request content. `queued` means stored, `delivered` means retrieved with `receive`, `acked` means explicitly acknowledged, and `expired` means past the delivery window. A reply has its own ID and includes `reply_to`. Delivery and acknowledgment represent mailbox operations. Completion of the asked work requires separate evidence.
 
+Use `peek` when you want to inspect one addressed message without recording delivery. The result includes `untrusted_body` and its current state. A queued message stays queued until `receive` records delivery. To acknowledge or reply, receive the message first.
+
 ## Run a local MCP adapter
 
 ```sh
 session-post --db /private/demo/mailbox.sqlite3 --credential /private/demo/worker.json serve
 ```
 
-The stdio server starts with exactly one operator-selected grant. Its seven tools are `send`, `inbox`, `receive`, `ack`, `reply`, `status`, and `wait`. Pairing, grant creation, and peer access changes are local operator commands. MCP calls accept message IDs, peer IDs, and message content as appropriate. Session selection, the database location, and the grant location are set once at process startup. See the [Codex, Claude Code and Antigravity setup examples](docs/hosts.md).
+The stdio server starts with exactly one operator-selected grant. Its tools are `send`, `inbox`, `peek`, `receive`, `ack`, `reply`, `status`, and `wait`. Pairing, grant creation, and peer access changes are local operator commands. MCP calls accept message IDs, peer IDs, and message content as appropriate. Session selection, the database location, and the grant location are set once at process startup. See the [Codex, Claude Code and Antigravity setup examples](docs/hosts.md).
 
 ## Trust and limits
 
-- Peer messages enter the adapter as untrusted text. Only `receive` returns a body, under `untrusted_body`. Messages cannot register sessions, change grants, modify pairing, start processes, drive a terminal, or invoke another tool.
+- Peer messages enter the adapter as untrusted text. Both `peek` and `receive` return the body under `untrusted_body` for the authorized recipient. Messages cannot register sessions, change grants, modify pairing, start processes, drive a terminal, or invoke another tool.
 - Keep the database and grant files off shared directories and version control. On Windows, use direct paths in a private local directory. The path checker rejects directory junctions and mapped network drives. POSIX grant files are created with mode 0600, and broader permissions are rejected when loading. Windows relies on the operator's private directory ACL. The local OS account is the security boundary. Processes with access to that account's files can act with the account's privileges.
 - `wait` supports 0–60 seconds and returns `Pending message.` or `No pending message.` without a body, identifier, or delivery side effect. Each MCP connection allows one outstanding wait while still answering `ping`. A matching `notifications/cancelled` stops polling and suppresses any wait response that has not been sent. Other tools have no cancellation support. A closed host requires a future connection. Native automatic wake, terminal injection, external messaging, multiple machines, and installation of vendor hooks are outside this release.
 - Bodies are at most 16 KiB UTF-8. The default TTL is 24 hours and the maximum is seven days. CLI exit codes are 0 for a completed operation, 1 for mailbox/access/I/O failures, and 2 for invalid input.
