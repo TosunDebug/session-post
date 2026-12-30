@@ -78,3 +78,6 @@ python -m unittest discover -s tests -v
 
 [MIT lisansı](LICENSE)
 
+## Ücretli tamamlayıcı
+
+[Receipt Review](https://tools.webboss.com.tr/tr/tools/receipt-review) bu projeden ayrı, ücretli bir üründür. Gönderen ve alan taraftaki CSV veya JSONL kaydını eşle. Kayıp, yinelenen ve geciken webhook ya da kuyruk işini gör, yeniden gönderim listesini al. Satış henüz açılmadı. Bu depo ücretsiz ve MIT lisanslı kalır.

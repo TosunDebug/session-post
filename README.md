@@ -78,3 +78,6 @@ python -m unittest discover -s tests -v
 
 [MIT license](LICENSE)
 
+## Paid companion
+
+[Receipt Review](https://tools.webboss.com.tr/tools/receipt-review) is a separate paid product. Match the sender’s log with the receiver’s log from CSV or JSONL. Sales are not open yet. This repository stays free under the MIT license.
